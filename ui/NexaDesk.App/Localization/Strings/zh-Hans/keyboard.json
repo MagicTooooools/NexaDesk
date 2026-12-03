@@ -19,6 +19,8 @@
   "Keyboard.HoldNote": "按住期间保持 {0}",
   "Keyboard.TargetWindows": "本机 Mac → Windows",
   "Keyboard.TargetMac": "本机 Mac → Mac",
+  "Keyboard.TargetMacFromWindows": "本机 Windows → Mac",
+  "Keyboard.TargetWindowsFromWindows": "本机 Windows → Windows",
   "Keyboard.PreviewPrompt": "点一下下面的框，然后按一个组合键",
   "Keyboard.RuleUnusable": "这条规则无法使用：{0}",
   "Keyboard.NotSaved": "没有保存：{0}",

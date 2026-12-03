@@ -56,11 +56,9 @@ public sealed partial class KeyboardSettingsViewModel : ObservableObject
     readonly IKeymapService _keymap;
     bool _loading;
 
-    public IReadOnlyList<KeyTarget> Targets { get; } =
-    [
-        new(RemoteOs.Windows, L.Get("Keyboard.TargetWindows")),
-        new(RemoteOs.Macos, L.Get("Keyboard.TargetMac")),
-    ];
+    /// <summary>This viewer's system controlling each one, the other system first: a Mac
+    /// controlling Windows or a Mac; a Windows PC controlling a Mac or Windows.</summary>
+    public IReadOnlyList<KeyTarget> Targets { get; }
 
     public ObservableCollection<KeyRuleViewModel> Rules { get; } = new();
 
@@ -94,9 +92,20 @@ public sealed partial class KeyboardSettingsViewModel : ObservableObject
 
     public bool HasError => Error != null;
 
-    public KeyboardSettingsViewModel(IKeymapService keymap, RemoteOs initial = RemoteOs.Windows)
+    public KeyboardSettingsViewModel(IKeymapService keymap, RemoteOs? initial = null)
     {
         _keymap = keymap;
+        Targets = keymap.Local == RemoteOs.Windows
+            ?
+            [
+                new(RemoteOs.Macos, L.Get("Keyboard.TargetMacFromWindows")),
+                new(RemoteOs.Windows, L.Get("Keyboard.TargetWindowsFromWindows")),
+            ]
+            :
+            [
+                new(RemoteOs.Windows, L.Get("Keyboard.TargetWindows")),
+                new(RemoteOs.Macos, L.Get("Keyboard.TargetMac")),
+            ];
         _target = Targets.FirstOrDefault(t => t.Os == initial) ?? Targets[0];
         _symbolsAsPrinted = keymap.SymbolsAsPrinted();
         Load();

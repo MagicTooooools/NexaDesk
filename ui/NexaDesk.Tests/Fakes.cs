@@ -347,6 +347,8 @@ public sealed class FakeLoginItem : ILoginItem
 /// </summary>
 public sealed class FakeKeymap : IKeymapService
 {
+    public RemoteOs Local { get; set; } = RemoteOs.Macos;
+    public List<RemoteOs> Read { get; } = new();
     public bool Symbols { get; set; } = true;
     public string? SymbolsRefusal { get; set; }
     public bool SymbolsAsPrinted() => Symbols;
@@ -372,7 +374,11 @@ public sealed class FakeKeymap : IKeymapService
     public List<(RemoteOs, string, KeyContext, int)> Previews { get; } = new();
     public int Saves { get; private set; }
 
-    public KeymapView Rules(RemoteOs remote) => new(Saved[remote].ToList(), FileError);
+    public KeymapView Rules(RemoteOs remote)
+    {
+        Read.Add(remote);
+        return new(Saved[remote].ToList(), FileError);
+    }
 
     static bool Valid(string chord) => chord.Split('+').All(p => p.Length > 0 && !p.Contains("Nope"));
 

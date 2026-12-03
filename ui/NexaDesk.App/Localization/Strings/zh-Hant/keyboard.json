@@ -19,6 +19,8 @@
   "Keyboard.HoldNote": "按住期間保持 {0}",
   "Keyboard.TargetWindows": "本機 Mac → Windows",
   "Keyboard.TargetMac": "本機 Mac → Mac",
+  "Keyboard.TargetMacFromWindows": "本機 Windows → Mac",
+  "Keyboard.TargetWindowsFromWindows": "本機 Windows → Windows",
   "Keyboard.PreviewPrompt": "點一下下面的框，然後按一個組合鍵",
   "Keyboard.RuleUnusable": "這條規則無法使用：{0}",
   "Keyboard.NotSaved": "沒有儲存：{0}",

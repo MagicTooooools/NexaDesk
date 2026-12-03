@@ -19,6 +19,8 @@
   "Keyboard.HoldNote": "Holds {0} while pressed",
   "Keyboard.TargetWindows": "This Mac → Windows",
   "Keyboard.TargetMac": "This Mac → Mac",
+  "Keyboard.TargetMacFromWindows": "This PC → Mac",
+  "Keyboard.TargetWindowsFromWindows": "This PC → Windows",
   "Keyboard.PreviewPrompt": "Click the box below, then press a key combination",
   "Keyboard.RuleUnusable": "This rule cannot be used: {0}",
   "Keyboard.NotSaved": "Not saved: {0}",

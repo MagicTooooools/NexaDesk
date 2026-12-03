@@ -28,7 +28,11 @@ public sealed unsafe class NativeKeymap(string dataDir) : IKeymapService
         throw new NexaException(NEXA_E_INTERNAL, "keymap answer kept growing");
     }
 
-    KeymapRequest Request(RemoteOs remote) => new(dataDir, RemoteOs.Macos, remote);
+    /// <summary>This viewer's system: sessions use the rules for it (`keymap.for_session`
+    /// with the core's own OS), so the settings read, save and preview the same ones.</summary>
+    public RemoteOs Local { get; } = OperatingSystem.IsWindows() ? RemoteOs.Windows : RemoteOs.Macos;
+
+    KeymapRequest Request(RemoteOs remote) => new(dataDir, Local, remote);
 
     public KeymapView Rules(RemoteOs remote)
     {

@@ -19,6 +19,8 @@
   "Keyboard.HoldNote": "누르고 있는 동안 {0} 유지",
   "Keyboard.TargetWindows": "이 Mac → Windows",
   "Keyboard.TargetMac": "이 Mac → Mac",
+  "Keyboard.TargetMacFromWindows": "이 PC → Mac",
+  "Keyboard.TargetWindowsFromWindows": "이 PC → Windows",
   "Keyboard.PreviewPrompt": "아래 상자를 클릭한 다음 키 조합을 누르세요",
   "Keyboard.RuleUnusable": "이 규칙은 사용할 수 없습니다: {0}",
   "Keyboard.NotSaved": "저장되지 않음: {0}",

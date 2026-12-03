@@ -19,6 +19,8 @@
   "Keyboard.HoldNote": "押している間 {0} を保持",
   "Keyboard.TargetWindows": "このMac → Windows",
   "Keyboard.TargetMac": "このMac → Mac",
+  "Keyboard.TargetMacFromWindows": "このPC → Mac",
+  "Keyboard.TargetWindowsFromWindows": "このPC → Windows",
   "Keyboard.PreviewPrompt": "下の枠をクリックしてから、キーの組み合わせを押してください",
   "Keyboard.RuleUnusable": "このルールは使用できません：{0}",
   "Keyboard.NotSaved": "保存されませんでした：{0}",

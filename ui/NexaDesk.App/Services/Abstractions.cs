@@ -221,6 +221,8 @@ public sealed class MemorySettings(AppSettings? initial = null) : ISettingsStore
 /// <summary>Keyboard rules (§11.2) through libnexa_client's nexa_keymap_* calls. This Mac is the local side.</summary>
 public interface IKeymapService
 {
+    /// <summary>The system this viewer runs on: the rules are for it controlling the other one.</summary>
+    RemoteOs Local => RemoteOs.Macos;
     KeymapView Rules(RemoteOs remote);
     /// <summary>Null when saved, else why not (nothing is written then).</summary>
     string? Save(RemoteOs remote, IReadOnlyList<KeymapRule> rules);
