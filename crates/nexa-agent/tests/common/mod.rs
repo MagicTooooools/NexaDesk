@@ -201,6 +201,8 @@ pub enum Injected {
     Sync(Vec<u32>),
     ReleaseAll,
     InputSource(String),
+    /// A request of the host's system (`SystemAction`, by name).
+    System(String),
 }
 
 #[derive(Clone, Default)]
@@ -253,6 +255,9 @@ impl InputSink for FakeSink {
             other => format!("{other:?}"),
         };
         lock(&self.0.0).push(Injected::InputSource(what));
+    }
+    fn system(&mut self, action: nexa_session::proto::SystemAction, _: Instant) {
+        lock(&self.0.0).push(Injected::System(format!("{action:?}")));
     }
 }
 

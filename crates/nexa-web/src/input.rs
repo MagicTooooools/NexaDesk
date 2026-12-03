@@ -529,6 +529,7 @@ mod tests {
     struct Sink(Log);
 
     impl InputSink for Sink {
+        fn system(&mut self, _: nexa_session::proto::SystemAction, _: std::time::Instant) {}
         fn key(&mut self, hid: u32, down: bool, _: bool, _: Instant) {
             lock(&self.0).push(format!("key {:x} {down}", hid & 0xffff));
         }

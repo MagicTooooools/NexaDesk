@@ -1458,6 +1458,22 @@
         }
       }
     },
+    "Security options": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セキュリティ オプション"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全选项"
+          }
+        }
+      }
+    },
     "Select all": {
       "localizations": {
         "ja": {

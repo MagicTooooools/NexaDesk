@@ -237,6 +237,13 @@ final class NexaCore: ObservableObject {
         mods.reversed().forEach { key($0, down: false, exact: exact) }
     }
 
+    /// Locks the host's screen: Windows' LockWorkStation, the Mac's own lock. Asked of the
+    /// host's system (a `SessionCommand.system`), as keys cannot: Windows keeps Win+L to
+    /// itself. A host older than 0.1.45 ignores it.
+    func lockScreen() {
+        send { $0.system = .with { $0.action = 0 } }
+    }
+
     /// Streams another of the host's displays instead of this one (never both).
     func selectDisplay(_ id: UInt32) {
         guard id != display else { return }

@@ -134,6 +134,9 @@ impl InputSink for TrackingSink {
     fn input_source(&mut self, change: &nexa_session::proto::InputSourceSelect) {
         self.inner.input_source(change);
     }
+    fn system(&mut self, action: nexa_session::proto::SystemAction, now: Instant) {
+        self.inner.system(action, now);
+    }
     fn poll_timeout(&mut self, now: Instant) {
         self.inner.poll_timeout(now);
     }

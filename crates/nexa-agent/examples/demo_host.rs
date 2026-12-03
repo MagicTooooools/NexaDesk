@@ -16,6 +16,8 @@
 //! `--grant-all` allows files and the command line too (a real shell on this Mac,
 //! run as you), to try file transfer and `nexa_run`; files sent to it land in the
 //! folder its `DOWNLOADS` line names.
+//! `--as-windows` says it is a Windows PC, so a viewer shows what it offers for one (the
+//! iOS shortcut panel's Windows keys); keys and system requests it gets are printed.
 //! `--lan` announces it over mDNS (listen on `0.0.0.0:…` for an address to announce);
 //! `--signal` registers it with a signaling server and prints its device ID; the
 //! server's access password comes from `NEXA_SIGNAL_SECRET`, as for the real agent.
@@ -458,6 +460,9 @@ mod demo {
                 if down { "down" } else { "up" }
             );
         }
+        fn system(&mut self, action: nexa_session::proto::SystemAction, _: Instant) {
+            println!("SYSTEM {action:?}");
+        }
         fn move_absolute(&mut self, x: f64, y: f64) {
             let mut p = lock(&self.0);
             p.x = x;
@@ -572,6 +577,9 @@ mod demo {
         let mut remember = false;
         let mut agents = false;
         let mut grant_all = false;
+        // Says it is a Windows PC, so a viewer shows what it offers for one (the iOS
+        // shortcut panel's Windows keys); the picture and input stay this demo's.
+        let mut os = Os::Macos;
         let mut args = std::env::args().skip(1);
         while let Some(a) = args.next() {
             match a.as_str() {
@@ -579,6 +587,7 @@ mod demo {
                 "--remember" => remember = true,
                 "--agents" => agents = true,
                 "--grant-all" => grant_all = true,
+                "--as-windows" => os = Os::Windows,
                 "--displays" => displays = args.next().and_then(|n| n.parse().ok()).unwrap_or(1),
                 "--signal" => signal_url = args.next(),
                 "--signal-ca" => signal_ca = args.next(),
@@ -620,7 +629,7 @@ mod demo {
                 AgentConfig {
                     listen,
                     device_name: "NexaDesk demo host".into(),
-                    os: Os::Macos,
+                    os,
                     caps: probe_caps(),
                     timeouts: Timeouts::default(),
                     signal,

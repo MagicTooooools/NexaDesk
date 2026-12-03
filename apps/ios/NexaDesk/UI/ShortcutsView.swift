@@ -4,8 +4,10 @@ import SwiftUI
 /// the host's system, F1–F12 and the navigation keys. Opened from the session's
 /// controls; it stays open, so several can be sent in a row.
 ///
-/// No Ctrl+Alt+Del: Windows takes it only from a real keyboard, so an injected one
-/// does nothing. Ctrl+Shift+Esc opens the Task Manager instead.
+/// Lock asks the host's system to lock the screen (Windows keeps Win+L to itself, so
+/// injected keys could not). Ctrl+Alt+Del goes as keys: a Windows host running through
+/// the NexaDesk system service hands them to the service, which sends the real sequence;
+/// any other host ignores it, and Ctrl+Shift+Esc still opens the Task Manager.
 struct ShortcutsView: View {
     @EnvironmentObject private var core: NexaCore
     @Environment(\.dismiss) private var dismiss
@@ -20,6 +22,8 @@ struct ShortcutsView: View {
         /// Ctrl plus the letter. The others stay on the rules: Ctrl+V needs the paste
         /// tag, which makes it wait for the clipboard.
         var exact = false
+        /// Not keys: the host locks its screen (`NexaCore.lockScreen`).
+        var lock = false
         var id: String { title }
     }
 
@@ -52,7 +56,11 @@ struct ShortcutsView: View {
                 ForEach(items) { item in
                     Button {
                         feedback.impactOccurred()
-                        core.combo(item.keys, exact: item.exact)
+                        if item.lock {
+                            core.lockScreen()
+                        } else {
+                            core.combo(item.keys, exact: item.exact)
+                        }
                     } label: {
                         VStack(spacing: 2) {
                             Text(item.title).font(.system(size: 16, weight: .medium)).lineLimit(1).minimumScaleFactor(0.7)
@@ -78,7 +86,8 @@ struct ShortcutsView: View {
         Shortcut(title: "Alt+Tab", detail: "Switch apps", keys: [alt, HID.tab]),
         Shortcut(title: "⊞+D", detail: "Desktop", keys: [gui, letter("d")], exact: true),
         Shortcut(title: "⊞+E", detail: "Files", keys: [gui, letter("e")], exact: true),
-        Shortcut(title: "⊞+L", detail: "Lock", keys: [gui, letter("l")], exact: true),
+        Shortcut(title: "⊞+L", detail: "Lock", keys: [], lock: true),
+        Shortcut(title: "Ctrl+Alt+Del", detail: "Security options", keys: [ctrl, alt, 0x4C], exact: true),
         Shortcut(title: "Ctrl+Shift+Esc", detail: "Task Manager", keys: [ctrl, shift, HID.escape]),
         Shortcut(title: "Alt+F4", detail: "Close", keys: [alt, 0x3D]),
         Shortcut(title: "⊞+Shift+S", detail: "Screenshot", keys: [gui, shift, letter("s")], exact: true),
@@ -95,7 +104,7 @@ struct ShortcutsView: View {
         Shortcut(title: "⌘Tab", detail: "Switch apps", keys: [gui, HID.tab]),
         Shortcut(title: "⌘Space", detail: "Spotlight", keys: [gui, 0x2C]),
         Shortcut(title: "⌃↑", detail: "Mission Control", keys: [ctrl, HID.up]),
-        Shortcut(title: "⌃⌘Q", detail: "Lock", keys: [ctrl, gui, letter("q")]),
+        Shortcut(title: "⌃⌘Q", detail: "Lock", keys: [], lock: true),
         Shortcut(title: "⌥⌘Esc", detail: "Force Quit", keys: [alt, gui, HID.escape]),
         Shortcut(title: "⌘W", detail: "Close", keys: [gui, letter("w")]),
         Shortcut(title: "⌘Q", detail: "Quit", keys: [gui, letter("q")]),

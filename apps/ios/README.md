@@ -103,7 +103,10 @@ follows the pointer. Clicks give a light tap of haptic feedback.
 - ⌘ opens the keys a phone keyboard lacks, one tap each: the shortcuts of the
   computer's system (⌘Tab, Spotlight, Mission Control… on a Mac; ⊞, Alt+Tab,
   Task Manager… on Windows; copy, paste, undo on both), F1–F12, Del, Home, End, Page
-  Up/Down. No Ctrl+Alt+Del: Windows takes it only from a real keyboard.
+  Up/Down. Lock locks the computer's screen (asked of its system, as the desktop
+  toolbar's Lock does; Windows does not take Win+L as keys). Ctrl+Alt+Del reaches a
+  Windows PC that runs NexaDesk through its system service ("Control administrator
+  windows, UAC prompts and the lock screen too"); anywhere else it does nothing.
 - The keyboard button shows the on-screen keyboard, with a bar above it: Esc, Tab,
   ⌃ ⌥ ⌘ ⇧ (latched for the next key, for shortcuts such as ⌘C) and the arrows.
 - A hardware keyboard always types, keyboard shown or not, and sends its keys as

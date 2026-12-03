@@ -390,6 +390,7 @@ struct HostProbe {
 struct MoveSink(Arc<HostProbe>);
 
 impl InputSink for MoveSink {
+    fn system(&mut self, _: nexa_session::proto::SystemAction, _: Instant) {}
     fn key(&mut self, _: u32, _: bool, _: bool, _: Instant) {}
     fn move_absolute(&mut self, x: f64, _: f64) {
         lock(&self.0.moves).push((x, Instant::now()));

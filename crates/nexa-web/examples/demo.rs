@@ -206,6 +206,7 @@ mod demo {
     }
 
     impl InputSink for Sink {
+        fn system(&mut self, _: nexa_session::proto::SystemAction, _: std::time::Instant) {}
         fn key(&mut self, hid: u32, down: bool, repeat: bool, _: Instant) {
             println!(
                 "key {hid:#x} {} {}",

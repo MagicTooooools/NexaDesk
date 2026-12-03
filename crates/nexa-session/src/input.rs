@@ -40,8 +40,9 @@ pub trait InputSink: Send {
     /// cannot do nothing.
     fn input_source(&mut self, _change: &crate::proto::InputSourceSelect) {}
     /// Does what the viewer asks of the system (`InputBody::System`): lock the screen.
-    /// Hosts that cannot do nothing.
-    fn system(&mut self, _action: crate::proto::SystemAction, _now: Instant) {}
+    /// Hosts that cannot do nothing. No default: a sink that wraps another must pass it
+    /// on (one that did not left the toolbar's Lock button doing nothing on every host).
+    fn system(&mut self, action: crate::proto::SystemAction, now: Instant);
     fn poll_timeout(&mut self, now: Instant);
     fn release_all(&mut self, now: Instant);
 }
@@ -347,6 +348,7 @@ mod tests {
     struct Fake(Arc<Mutex<Vec<Call>>>);
 
     impl InputSink for Fake {
+        fn system(&mut self, _: crate::proto::SystemAction, _: std::time::Instant) {}
         fn key(&mut self, _: u32, _: bool, _: bool, _: Instant) {}
         fn move_absolute(&mut self, x: f64, y: f64) {
             self.0.lock().unwrap().push(Call::Abs(x, y));
@@ -470,6 +472,7 @@ mod tests {
         #[derive(Default, Clone)]
         struct Rel(Arc<Mutex<u32>>);
         impl InputSink for Rel {
+            fn system(&mut self, _: crate::proto::SystemAction, _: std::time::Instant) {}
             fn key(&mut self, _: u32, _: bool, _: bool, _: Instant) {}
             fn move_absolute(&mut self, _: f64, _: f64) {}
             fn move_relative(&mut self, _: i32, _: i32) {}

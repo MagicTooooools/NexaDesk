@@ -895,6 +895,14 @@ nonisolated struct Nexa_Client_SessionCommand: Sendable {
     set {cmd = .key(newValue)}
   }
 
+  var system: Nexa_Client_SystemCommand {
+    get {
+      if case .system(let v)? = cmd {return v}
+      return Nexa_Client_SystemCommand()
+    }
+    set {cmd = .system(newValue)}
+  }
+
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
   nonisolated enum OneOf_Cmd: Equatable, Sendable {
@@ -912,6 +920,7 @@ nonisolated struct Nexa_Client_SessionCommand: Sendable {
     case quality(Nexa_Client_SetQuality)
     case resolution(Nexa_Client_SetResolution)
     case key(Nexa_Client_KeyPress)
+    case system(Nexa_Client_SystemCommand)
 
   }
 
@@ -1046,6 +1055,18 @@ nonisolated struct Nexa_Client_KeyPress: Sendable {
   var down: Bool = false
 
   var exact: Bool = false
+
+  var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  init() {}
+}
+
+nonisolated struct Nexa_Client_SystemCommand: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  var action: Int32 = 0
 
   var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -2050,7 +2071,7 @@ nonisolated extension Nexa_Client_ConnectRequest: SwiftProtobuf.Message, SwiftPr
 
 nonisolated extension Nexa_Client_SessionCommand: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   static let protoMessageName: String = _protobuf_package + ".SessionCommand"
-  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}move\0\u{1}button\0\u{1}wheel\0\u{1}text\0\u{1}mode\0\u{1}clipboard\0\u{2}\u{e}audio\0\u{1}display\0\u{3}send_files\0\u{3}cancel_transfer\0\u{3}answer_transfer\0\u{1}quality\0\u{1}resolution\0\u{1}key\0")
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}move\0\u{1}button\0\u{1}wheel\0\u{1}text\0\u{1}mode\0\u{1}clipboard\0\u{2}\u{e}audio\0\u{1}display\0\u{3}send_files\0\u{3}cancel_transfer\0\u{3}answer_transfer\0\u{1}quality\0\u{1}resolution\0\u{1}key\0\u{1}system\0")
 
   mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2240,6 +2261,19 @@ nonisolated extension Nexa_Client_SessionCommand: SwiftProtobuf.Message, SwiftPr
           self.cmd = .key(v)
         }
       }()
+      case 28: try {
+        var v: Nexa_Client_SystemCommand?
+        var hadOneofValue = false
+        if let current = self.cmd {
+          hadOneofValue = true
+          if case .system(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.cmd = .system(v)
+        }
+      }()
       default: break
       }
     }
@@ -2306,6 +2340,10 @@ nonisolated extension Nexa_Client_SessionCommand: SwiftProtobuf.Message, SwiftPr
     case .key?: try {
       guard case .key(let v)? = self.cmd else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 27)
+    }()
+    case .system?: try {
+      guard case .system(let v)? = self.cmd else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 28)
     }()
     case nil: break
     }
@@ -2649,6 +2687,36 @@ nonisolated extension Nexa_Client_KeyPress: SwiftProtobuf.Message, SwiftProtobuf
     if lhs.usage != rhs.usage {return false}
     if lhs.down != rhs.down {return false}
     if lhs.exact != rhs.exact {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Nexa_Client_SystemCommand: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  static let protoMessageName: String = _protobuf_package + ".SystemCommand"
+  static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}action\0")
+
+  mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularInt32Field(value: &self.action) }()
+      default: break
+      }
+    }
+  }
+
+  func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.action != 0 {
+      try visitor.visitSingularInt32Field(value: self.action, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  static func ==(lhs: Nexa_Client_SystemCommand, rhs: Nexa_Client_SystemCommand) -> Bool {
+    if lhs.action != rhs.action {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

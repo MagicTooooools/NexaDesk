@@ -25,7 +25,7 @@ use nexa_client::{
     input::InputCmd,
     proto::{
         CaptureState, Command, ConnectAuth, ConnectRequest, DisconnectReason, Event, EventBody,
-        KeyPress, PointerButton, PointerMove, SessionCommand,
+        KeyPress, PointerButton, PointerMove, SessionCommand, SystemCommand,
     },
 };
 use nexa_clip::ClipKind;
@@ -692,6 +692,73 @@ async fn switching_keys_switch_the_hosts_input_source_in_order() {
             "Japanese".to_owned(),
             format!("key {}", key::B.0),
             "Next".to_owned()
+        ]
+    );
+}
+
+/// The Lock button (the desktop toolbar's, the iOS panel's) reaches the host's system,
+/// past the host's own wrapping of its input: a wrapper that did not pass it on left the
+/// button doing nothing on every host (0.1.45 to 0.1.49). Ctrl+Alt+Del, sent exact as the
+/// iOS panel does, arrives as those keys, for a Windows host to hand to its service.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_lock_button_and_ctrl_alt_del_reach_a_windows_host() {
+    let h = host_as(
+        FakeUi::allowing(perms(true, true, false), true),
+        Os::Windows,
+    )
+    .await;
+    let (viewer, session) = connected(&h, 1).await;
+    activate(&viewer, session).await;
+    let send = |cmd: Command| {
+        let bytes = SessionCommand { cmd: Some(cmd) }.encode_to_vec();
+        // SAFETY: valid buffer and handle.
+        assert_eq!(
+            unsafe { abi::nexa_session_command(session, bytes.as_ptr(), bytes.len()) },
+            abi::NEXA_OK
+        );
+    };
+    send(Command::System(SystemCommand { action: 0 }));
+    let key = |usage: nexa_input::Hid, down: bool| {
+        send(Command::Key(KeyPress {
+            usage: u32::from(usage.usage()),
+            down,
+            exact: true,
+        }))
+    };
+    for (k, down) in [
+        (key::LCTRL, true),
+        (key::LALT, true),
+        (key::DELETE, true),
+        (key::DELETE, false),
+        (key::LALT, false),
+        (key::LCTRL, false),
+    ] {
+        key(k, down);
+    }
+    until("the lock and the keys", WAIT, || {
+        h.platform.injected.keys().len() >= 6
+    })
+    .await;
+    let seen: Vec<String> = h
+        .platform
+        .injected
+        .all()
+        .into_iter()
+        .filter_map(|i| match i {
+            Injected::System(what) => Some(what),
+            Injected::Key {
+                hid, down: true, ..
+            } => Some(format!("key {hid}")),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        seen,
+        [
+            "LockScreen".to_owned(),
+            format!("key {}", key::LCTRL.0),
+            format!("key {}", key::LALT.0),
+            format!("key {}", key::DELETE.0),
         ]
     );
 }

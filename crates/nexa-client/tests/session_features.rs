@@ -76,6 +76,7 @@ struct Features {
 struct RecordingSink(Arc<HostProbe>);
 
 impl InputSink for RecordingSink {
+    fn system(&mut self, _: nexa_session::proto::SystemAction, _: Instant) {}
     fn key(&mut self, _: u32, _: bool, _: bool, _: Instant) {}
     fn move_absolute(&mut self, x: f64, y: f64) {
         lock(&self.0.injected).push(Hosted::Abs(x, y));

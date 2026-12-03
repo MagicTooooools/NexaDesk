@@ -206,7 +206,7 @@ pub struct SystemCommand {
 pub struct SessionCommand {
     #[prost(
         oneof = "Command",
-        tags = "1, 2, 3, 4, 5, 6, 20, 21, 22, 23, 24, 25, 26, 27"
+        tags = "1, 2, 3, 4, 5, 6, 20, 21, 22, 23, 24, 25, 26, 27, 28"
     )]
     pub cmd: Option<Command>,
 }
@@ -979,6 +979,9 @@ mod tests {
             hex(&cmd(Command::System(SystemCommand { action: 0 }))),
             "e20100"
         );
+        // And back: a tag missing from the oneof's list decoded as an empty command.
+        let back = SessionCommand::decode(&[0xe2, 0x01, 0x00][..]).unwrap();
+        assert_eq!(back.cmd, Some(Command::System(SystemCommand { action: 0 })));
         let event = |b| {
             Event {
                 tag: 0,
