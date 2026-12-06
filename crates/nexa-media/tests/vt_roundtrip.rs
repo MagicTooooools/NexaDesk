@@ -276,3 +276,25 @@ fn presenter_draws_and_presents_on_an_unattached_layer() {
         assert_ne!(pixel(w as usize, 100), [0, 0, 0, 255], "video area should not be black");
     }
 }
+
+/// A session that ends drops its presenter on a network thread while the GPU may
+/// still be drawing the last frame. The frame's textures are released when the GPU
+/// finishes, so the texture cache they came from must still exist then: 0.1.50
+/// freed it first and crashed in CVMetalTextureCache on Metal's completion queue.
+/// The freed cache's memory usually still reads fine, so the failure is reliable only
+/// with `MallocScribble=1` set, which overwrites freed memory.
+#[test]
+fn dropping_the_presenter_while_a_frame_is_on_the_gpu_is_safe() {
+    let (w, h) = (1920u32, 1080u32);
+    let pool = Nv12Pool::new(w, h).unwrap();
+    let frames: Vec<_> = (0..2)
+        .map(|n| nexa_media::DecodedFrame { image: NativeImage::PixelBuffer(gradient(&pool, n, w as usize)), meta: meta(n as u32) })
+        .collect();
+    for _ in 0..300 {
+        let mut presenter = MetalPresenter::offscreen(w, h).unwrap();
+        for f in &frames {
+            presenter.present(f).unwrap();
+        }
+        std::thread::spawn(move || drop(presenter)).join().unwrap();
+    }
+}

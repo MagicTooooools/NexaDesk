@@ -98,6 +98,11 @@ struct BoundFrame {
     y_texture: Texture,
     uv_texture: Texture,
     _image: PixelBuffer,
+    /// The cache the textures came from. A texture hands its backing back to the
+    /// cache when released, and does not keep the cache alive itself: a presenter
+    /// dropped while a frame was on the GPU freed the cache first, and the frame's
+    /// completion handler crashed inside it. Declared last, so it drops after them.
+    _cache: CFRetained<CVMetalTextureCache>,
 }
 
 pub struct MetalPresenter {
@@ -240,7 +245,7 @@ impl MetalPresenter {
         };
         let (y, y_texture) = self.plane_texture(&image, 0, MTLPixelFormat::R8Unorm)?;
         let (uv, uv_texture) = self.plane_texture(&image, 1, MTLPixelFormat::RG8Unorm)?;
-        Ok(BoundFrame { _y: y, _uv: uv, y_texture, uv_texture, _image: image })
+        Ok(BoundFrame { _y: y, _uv: uv, y_texture, uv_texture, _image: image, _cache: self.cache.clone() })
     }
 
     /// Records the NV12 draw into `cb`, letterboxed into `target`.
