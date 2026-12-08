@@ -57,7 +57,8 @@ public sealed partial class SessionViewModel : ObservableObject
     public bool CanUseTerminal => Perms.Terminal;
     public string Title => $"{HostName} — NexaDesk";
     public string PermsText => Texts.Permissions(Perms);
-    public string HostKeyHint => L.Get("Session.HostKeyHint");
+    // The text names the Mac's keys; on Windows the same shortcut is Ctrl+Alt+G.
+    public string HostKeyHint => L.Get("Session.HostKeyHint").Replace("⌃⌥⌘G", ShowToolbarKeys);
     public bool CanControl => Perms.Input;
 
     /// <summary>The toolbar's lock button: the host locks its screen (keyboard permission).</summary>

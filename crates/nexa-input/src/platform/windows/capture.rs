@@ -36,7 +36,7 @@ use crate::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CaptureEvent {
     Key(PhysKey),
-    /// The host key chord (Ctrl+Alt+Win+G): leave game mode or show the toolbar.
+    /// The host key chord (Ctrl+Alt+G): the keyboard and mouse come back, the toolbar shows.
     HostKey,
 }
 

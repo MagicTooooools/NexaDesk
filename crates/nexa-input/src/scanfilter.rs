@@ -11,12 +11,17 @@ use crate::{Hid, ModSet, PhysKey, hid::key};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ScanEvent {
     Key(PhysKey),
-    /// The host key chord: never forwarded; it ends game mode or shows the toolbar.
+    /// The host key chord: never forwarded; it frees the keyboard and the mouse (game
+    /// mode's pointer lock) and shows the toolbar.
     HostKey,
 }
 
-/// The local-only chord: Ctrl+Alt+Win+G, the same keys as ⌃⌥⌘G on a Mac.
-pub const HOST_MODS: [Hid; 3] = [key::LCTRL, key::LALT, key::LGUI];
+/// The local-only chord: Ctrl+Alt+G, which is what the Windows app shows everywhere
+/// ("Ctrl+Alt+G"). Either Ctrl and either Alt count, and Win may be held too (the
+/// chord used to be Ctrl+Alt+Win+G with the left keys only, the same keys as ⌃⌥⌘G on
+/// a Mac). Up to 0.1.51 only that longer chord was recognized: the Ctrl+Alt+G the app
+/// told people to press went to the host like any other key, and game mode's pointer
+/// lock could not be left. Not with Shift, so Ctrl+Alt+Shift+G still reaches the host.
 pub const HOST_KEY: Hid = key::G;
 
 #[derive(Debug, Default)]
@@ -36,7 +41,11 @@ impl ScanFilter {
     }
 
     fn is_host_chord(&self, hid: Hid) -> bool {
-        hid == HOST_KEY && HOST_MODS.iter().all(|m| self.mods.contains(*m))
+        let held = |l, r| self.mods.contains(l) || self.mods.contains(r);
+        hid == HOST_KEY
+            && held(key::LCTRL, key::RCTRL)
+            && held(key::LALT, key::RALT)
+            && !held(key::LSHIFT, key::RSHIFT)
     }
 
     pub fn on_key(&mut self, hid: Hid, down: bool, out: &mut Vec<ScanEvent>) {
@@ -141,12 +150,43 @@ mod tests {
         assert_eq!(out.len(), 7);
     }
 
+    /// What the app shows on Windows is "Ctrl+Alt+G": that, with the keys of either
+    /// side, is the chord. 0.1.51 wanted Win held as well, so the shortcut people were
+    /// told to press did nothing and game mode's pointer lock could not be left.
     #[test]
-    fn g_with_fewer_modifiers_is_an_ordinary_key() {
+    fn ctrl_alt_g_is_the_chord_with_the_keys_of_either_side() {
+        for (ctrl, alt) in [
+            (key::LCTRL, key::LALT),
+            (key::RCTRL, key::LALT),
+            (key::LCTRL, key::RALT),
+            (key::RCTRL, key::RALT),
+        ] {
+            let out = run(&[(ctrl, true), (alt, true), (key::G, true), (key::G, false)]);
+            assert_eq!(out.len(), 5, "{ctrl:?} {alt:?}");
+            assert_eq!(&out[..2], &[k(ctrl, true, false), k(alt, true, false)]);
+            // Both are released on the host, in no particular order, and G never goes.
+            assert!(out[2..4].contains(&k(ctrl, false, false)));
+            assert!(out[2..4].contains(&k(alt, false, false)));
+            assert_eq!(out[4], ScanEvent::HostKey);
+        }
+    }
+
+    #[test]
+    fn g_with_fewer_modifiers_or_shift_is_an_ordinary_key() {
         let out = run(&[(key::LCTRL, true), (key::G, true)]);
         assert_eq!(
             out,
             vec![k(key::LCTRL, true, false), k(key::G, true, false)]
         );
+        let out = run(&[(key::LALT, true), (key::LGUI, true), (key::G, true)]);
+        assert!(!out.contains(&ScanEvent::HostKey));
+        let out = run(&[
+            (key::LCTRL, true),
+            (key::LALT, true),
+            (key::LSHIFT, true),
+            (key::G, true),
+        ]);
+        assert!(!out.contains(&ScanEvent::HostKey));
+        assert_eq!(out.last(), Some(&k(key::G, true, false)));
     }
 }
