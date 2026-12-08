@@ -829,6 +829,14 @@ pub(crate) async fn run(
                 }
                 Ok(Some(ControlMsg { body: Some(ControlBody::PathSwitch(p)) })) => {
                     if path.apply(p.path_id) {
+                        // Each one restarts the send rate at 70%. They were not in the
+                        // log, and a viewer moving between two equal paths all evening
+                        // (35 Mbit/s down to 2) could only be guessed at from the cuts.
+                        eprintln!(
+                            "nexa-agent: session {session_id}: the viewer moved to another path ({}), target was {:.2} Mbit/s",
+                            p.path_id,
+                            media.rate_snapshot().target_bps as f64 / 1e6
+                        );
                         media.path_switched();
                     }
                 }

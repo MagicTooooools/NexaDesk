@@ -39,6 +39,15 @@ pub const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(15);
 /// under evaluation is probed at the fast cadence, and any raw sample that
 /// does not beat the current path restarts the hold.
 const UPGRADE_MIN_SAMPLES: u32 = 3;
+/// ...and readings of the active path, taken during the same hold, that the
+/// candidate beats. The active path is asked only every [`KEEPALIVE_INTERVAL`]
+/// otherwise, so one answer the radio held (Wi-Fi off-channel for 100 ms) stood for
+/// it for 15 s, while a standby on the same radio, asked every second, read well
+/// each time and was moved to; the next held answer moved the session back. While a
+/// candidate is weighed the active path is asked as often as the candidate, and any
+/// reading of it that the candidate does not beat restarts the hold: the two are
+/// compared over the same seconds.
+const UPGRADE_MIN_ACTIVE_SAMPLES: u32 = 2;
 /// A standby with this many unanswered probes is not eligible for failover.
 const PROBE_MISS_LIMIT: u32 = 3;
 /// Time constant of the RTT filter. Sized against the 3 s hold so that
@@ -147,6 +156,8 @@ struct PathState {
     next_probe: Instant,
     upgrade_since: Option<Instant>,
     upgrade_samples: u32,
+    /// Readings of the active path during the hold that this candidate beat.
+    upgrade_active_samples: u32,
 }
 
 impl PathState {
@@ -162,6 +173,7 @@ impl PathState {
     fn clear_upgrade(&mut self) {
         self.upgrade_since = None;
         self.upgrade_samples = 0;
+        self.upgrade_active_samples = 0;
     }
 
     fn demote(&mut self, now: Instant) {
@@ -223,6 +235,7 @@ impl PathManager {
             next_probe: now + PROBE_FAST_INTERVAL,
             upgrade_since: None,
             upgrade_samples: 0,
+            upgrade_active_samples: 0,
         });
     }
 
@@ -271,11 +284,25 @@ impl PathManager {
             }
         });
         p.rtt_at = now;
+        let raw = score_ms(sample, p.loss_pct, p.kind);
         if p.upgrade_since.is_some() {
-            if current.is_some_and(|c| beats_current(score_ms(sample, p.loss_pct, p.kind), c)) {
+            if current.is_some_and(|c| beats_current(raw, c)) {
                 p.upgrade_samples += 1;
             } else {
                 p.clear_upgrade();
+            }
+        }
+        if self.active == Some(id) {
+            // The active path as it is now, against every candidate being weighed.
+            for c in self.paths.iter_mut().filter(|c| c.id != id) {
+                if c.upgrade_since.is_none() {
+                    continue;
+                }
+                if c.score().is_some_and(|s| beats_current(s, raw)) {
+                    c.upgrade_active_samples += 1;
+                } else {
+                    c.clear_upgrade();
+                }
             }
         }
     }
@@ -397,6 +424,7 @@ impl PathManager {
             return PathDecision::Stay;
         };
         let mut ready: Option<(PathId, f64)> = None;
+        let mut began = false;
         for p in self.paths.iter_mut().filter(|p| p.id != active) {
             let candidate = p
                 .score()
@@ -408,13 +436,19 @@ impl PathManager {
             let Some(since) = p.upgrade_since else {
                 p.upgrade_since = Some(now);
                 p.next_probe = p.next_probe.min(now + PROBE_FAST_INTERVAL);
+                began = true;
                 continue;
             };
             let held = now.saturating_duration_since(since) >= UPGRADE_HOLD
-                && p.upgrade_samples >= UPGRADE_MIN_SAMPLES;
+                && p.upgrade_samples >= UPGRADE_MIN_SAMPLES
+                && p.upgrade_active_samples >= UPGRADE_MIN_ACTIVE_SAMPLES;
             if held && ready.is_none_or(|(_, best)| s < best) {
                 ready = Some((p.id, s));
             }
+        }
+        if began && let Some(p) = self.path_mut(active) {
+            // Its last reading may be 15 s old: ask it now.
+            p.next_probe = now;
         }
         match ready {
             Some((to, _)) => {
@@ -430,10 +464,19 @@ impl PathManager {
 
     fn due_probes(&mut self, now: Instant) -> Vec<ProbeRequest> {
         let active = self.active;
+        // While a candidate is weighed, the active path is measured as often as it.
+        let weighing = self.paths.iter().any(|p| p.upgrade_since.is_some());
         let mut out = Vec::new();
         for p in self.paths.iter_mut().filter(|p| now >= p.next_probe) {
             let (kind, interval) = if Some(p.id) == active {
-                (ProbeKind::Keepalive, KEEPALIVE_INTERVAL)
+                (
+                    ProbeKind::Keepalive,
+                    if weighing {
+                        PROBE_FAST_INTERVAL
+                    } else {
+                        KEEPALIVE_INTERVAL
+                    },
+                )
             } else {
                 p.unanswered_probes = p.unanswered_probes.saturating_add(1);
                 let fast = p.upgrade_since.is_some()
@@ -666,6 +709,95 @@ mod tests {
         assert_eq!(got.len(), 1, "{got:?}");
         let (step, _) = got[0];
         assert!((180..=195).contains(&step), "switched at step {step}");
+    }
+
+    /// As the session runs it: an RTT reading arrives only as the answer to a probe
+    /// (the active path's keepalive every 15 s, a standby's probe every 1 to 5 s),
+    /// while QUIC traffic keeps the active path alive. Returns every switch.
+    fn drive_probed(
+        m: &mut PathManager,
+        t0: Instant,
+        steps: u64,
+        mut rtt_of: impl FnMut(PathId, u64) -> u64,
+    ) -> Vec<(u64, PathDecision)> {
+        let mut decisions = Vec::new();
+        for step in 1..=steps {
+            let now = t0 + ms(step * 100);
+            m.on_inbound(m.active().unwrap(), now);
+            let out = m.poll(now);
+            for p in &out.probes {
+                m.on_rtt(p.path, ms(rtt_of(p.path, step)), now);
+            }
+            if out.decision != PathDecision::Stay {
+                decisions.push((step, out.decision));
+            }
+        }
+        decisions
+    }
+
+    /// Two paths of the same delay over one Wi-Fi radio (the LAN address and the
+    /// Tailscale one). The radio holds one keepalive answer of the active path for
+    /// 120 ms. That one reading stood for the active path for the next 15 s, the
+    /// standby was probed every second meanwhile and read 3 ms each time, and the
+    /// session moved to it; the next held answer moved it back. Every move restarts
+    /// the send rate at 70%: agent.log, 84 such cuts in three hours on a LAN, 35
+    /// Mbit/s down to 2.
+    #[test]
+    fn one_slow_answer_on_the_active_path_does_not_switch() {
+        let t = Instant::now();
+        let mut m = viewer(t, CandKind::Host, 3, CandKind::TailnetDirect, 3);
+        let mut held = false;
+        let got = drive_probed(&mut m, t, 1200, |p, step| {
+            if p == ACTIVE && step > 300 && !held {
+                held = true;
+                120
+            } else {
+                3
+            }
+        });
+        assert!(held);
+        assert_eq!(got, vec![], "switched");
+    }
+
+    /// The same radio over ten minutes: one answer in eight, on either path, is held
+    /// for 40 to 200 ms.
+    #[test]
+    fn radio_stalls_do_not_move_a_session_between_equal_paths() {
+        let t = Instant::now();
+        let mut m = viewer(t, CandKind::Host, 3, CandKind::Host, 3);
+        let mut seed = 0x2545_f491_4f6c_dd1du64;
+        let got = drive_probed(&mut m, t, 6000, |_, _| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            if seed.is_multiple_of(8) {
+                40 + (seed >> 8) % 160
+            } else {
+                3
+            }
+        });
+        assert_eq!(got, vec![], "{} switches", got.len());
+    }
+
+    /// A standby that really is faster is still moved to, measured the same way: the
+    /// active path is asked as often as the candidate while one is being weighed.
+    #[test]
+    fn a_path_that_stays_slower_is_left_on_probe_answers_alone() {
+        let t = Instant::now();
+        let mut m = viewer(t, CandKind::Relay, 40, CandKind::Host, 40);
+        let got = drive_probed(&mut m, t, 400, |p, step| {
+            if p == OTHER && step >= 100 { 8 } else { 40 }
+        });
+        assert_eq!(got.len(), 1, "{got:?}");
+        let (step, decision) = got[0];
+        assert_eq!(
+            decision,
+            PathDecision::Switch {
+                to: OTHER,
+                reason: SwitchReason::Upgrade
+            }
+        );
+        assert!((100..=200).contains(&step), "switched at step {step}");
     }
 
     #[test]
